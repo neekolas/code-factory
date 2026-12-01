@@ -42,7 +42,7 @@ or change host configuration without authorization.
 - Find a thread only by its ID. Never select threads to reply to or resolve by
   matching words in their text.
 - Apply fixes from the bottom of a stack upward. Restack after a lower branch
-  changes, then check higher branches again.
+  changes at each affected owner's safe point, then check higher branches again.
 - Make at most one push for the stack in a round. Apply ready verified fixes
   locally before that push. Do not hold a completed repair for future comments.
   A round with no code change has no push.
@@ -64,7 +64,14 @@ else                                                           → STANDALONE
 | List bottom to top | `gt ls` | `gh stack view --json` | Current branch |
 | Switch branch | `gt checkout <br>` | `gh stack checkout <br>` | `git checkout <br>` |
 | Commit fix | `gt modify --commit -m "..."` | `git add <files> && git commit` | `git add <files> && git commit` |
-| Restack and push | `gt restack && gt submit --stack` | `gh stack rebase --upstack && gh stack submit --auto` | `git push` |
+| Restack (affected worktrees idle) | `gt restack` | `gh stack rebase --upstack` | Owner rebases onto the new base |
+| Push (all included tips cleared) | `gt submit --stack` | `gh stack submit --auto` | Push the cleared ref |
+
+In an orchestrated stack, register a new child with the stack tool only after
+its first-push review clears. Before a bulk submit, verify every included
+tip is cleared for push. Before a bulk rewrite, verify each affected worktree
+is idle and its owner has saved their work. Use a scoped submission for the
+cleared branches if other tips are still under repair or review.
 
 ## One feedback round
 
@@ -134,9 +141,9 @@ else                                                           → STANDALONE
    A conflict only in generated files, budget numbers or index rows waits for
    the next round unless it blocks CI that someone needs now. Then apply all
    verified code fixes from bottom to top. After each lower-branch change,
-   restack and check higher branches again. Run fast, cheap local checks,
-   not the full repository CI suite. Keep slow required checks pending for
-   CI or a separate run. Commit the fixes, and push the affected stack once. A fix on the base branch
+   notify child owners and coordinate their restacks before rechecking them.
+   Run fast local checks. Keep slow required checks pending for
+   CI or a separate run. Commit the fixes and push the cleared refs once. A fix on the base branch
    needs a rebase and a new push; rerunning the old PR checks cannot test it.
    A shared stack has one push owner. Lane implementers report commits and
    replies to it; they do not switch branches or edit another lane's files.
@@ -172,14 +179,19 @@ Stop and report with evidence when the same failure does not improve after
 repeated verified fixes, a check stalls, or an owner decision is needed. Do
 not keep making equivalent pushes.
 
-## Exit condition
+## Per-PR readiness and round exit
 
 For an `orchestrate-execution` run, each major or architectural change after
 the first push also needs its adversarial review pass, with the findings
 fixed or refuted.
 
-Every PR must have no merge conflict, all required checks passing on its
-current head, all feedback addressed, and all required approvals. A reply to
-an owner decision records it but does not supply the owner's approval. If a
-human review or an external check is still pending, report that state; do not
-call the PR ready. Do not merge the PR.
+Report each PR as soon as it has no merge conflict, its required pre-merge
+checks pass on its current head, its feedback is addressed, and it has its
+required approvals. Read the provider's current review decision (on GitHub,
+`gh pr view <pr> --json headRefOid,baseRefName,reviewDecision`) alongside the
+current-head snapshot. Refresh if the head or base differs. For a queue,
+report readiness for admission separately from confirmed landing.
+Send readiness to the orchestrator even while collecting feedback or repairing
+higher PRs. The orchestrator owns any authorized merge or queue action.
+Standalone babysitting ends at readiness. Report any outstanding owner
+decision, human approval or required external check as pending.

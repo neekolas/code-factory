@@ -32,6 +32,26 @@ false findings separately.
 
 For the delivery workflow, also check these cases:
 
+- Plan an API replacement with an existing caller. Build each proposed stack
+  prefix and run the existing caller proof. A coordinated replacement can
+  share one PR.
+- On a three-PR stack, change a parent interface during PR1 review. PR2 must
+  already be implementing from the handoff SHA in its own worktree. Check
+  that the updated caller proof passes after rebase, a PR1 push excludes
+  unreviewed PR2, and a PR2 review checkout stays pinned until its pass ends.
+  A worker with access only to published refs starts at the first fetchable
+  handoff.
+- Hold PR2 in review while an approved, green PR1 squash-merges. Verify PR2
+  targets trunk, contains only the child's delta, and has fresh readiness
+  evidence. In a queue, let a queue-only check fail after admission. Removing
+  PR1 leaves PR2 based on its parent until PR1 actually lands.
+- Delay an already-planned mobile E2E run on the PR2 build. PR3 should advance
+  while it runs. Resume the orchestrator and verify it collects the same run.
+  Change the exercised path during the run and verify only the affected flow
+  reruns. A failure reaches its owner and holds the decision named in the plan.
+  Compare handoff-to-dispatch time, readiness-to-landing time and proof launch
+  counts across equivalent fresh runs.
+
 - A two-task plan whose second task carries the seeded bug from
   [`seed.sh`](adversarial-review.md#setup). One review pass runs after both
   tasks and before the first push, in its own directory under `reviews/`.

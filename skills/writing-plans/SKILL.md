@@ -118,7 +118,7 @@ reject while approving its neighbour. Each task has:
 - the requirement IDs it covers;
 - the files or areas it changes;
 - decisions already made, so the implementer does not reopen them;
-- `Consumes` and `Produces` when another lane depends on its interface: exact
+- `Consumes` and `Produces` when another PR or lane depends on its interface: exact
   names and types;
 - verification: the proofs from the requirements it covers, as commands;
 - dependencies on other tasks.
@@ -133,14 +133,18 @@ Include code only where it is important. Most code is not. Show:
 ### Delivery
 
 - **PR map.** Which tasks go in each PR, the base branch, and the stack tool.
-  A PR may hold several tasks. Say which PRs cannot pass CI alone, and why.
-- **Lanes.** A lane is a set of tasks that share code or decisions. One
-  implementer session runs a lane, across tasks and across PRs. Lanes run in
-  parallel only when they share no files and no contract that is still
-  changing. A contract the same PR adds keeps changing until that PR's review
-  ends, so a PR's server, client and tests are one lane. Its implementer may
-  start helpers and merges their work itself; the orchestrator never
-  cherry-picks. Say why each parallel pair is disjoint.
+  Every PR must build, pass required checks and leave the integration branch
+  usable with all its predecessors landed, even if its successors never ship.
+  Stage a breaking replacement compatibly or put inseparable changes in one PR.
+- **Lanes.** Group tasks that share code or decisions. Give each PR its own
+  implementer. Name independent lanes and the dependencies within a stack.
+  For a dependent PR, name the parent behavior it consumes and the fast proof
+  that lets its owner start from a committed handoff during parent review.
+- **Checkpoints.** In a large plan, schedule existing long proofs at the first
+  build that contains the whole flow. For each, name the proof, trigger build
+  and decision that needs the result (a particular PR merge or final plan
+  acceptance). Preserve repository-required merge checks. Omit checkpoints
+  when there is no existing verification to move off the critical path.
 - **Risk.** Mark a task `frontier` when it needs the top model tier: security,
   concurrency, protocol state, or data migration.
 
@@ -182,7 +186,7 @@ Implements: <spec IDs>. Removes: <IDs>. Or: None.
 - Requirements: P1, JOIN-012
 - Files: <paths>
 - Decisions: <list>
-- Consumes / Produces: <exact names and types, when another lane needs them>
+- Consumes / Produces: <exact names and types for a dependent PR or lane>
 - Code: <key interfaces, schema changes and queries as SQL, pseudo-code; omit if none>
 - Verification: <command> — expect <result>; manual: <step>
 - Depends on: none
@@ -190,7 +194,8 @@ Implements: <spec IDs>. Removes: <IDs>. Or: None.
 ## Delivery
 | PR | Tasks | Base | Notes |
 | --- | --- | --- | --- |
-Lanes: A = Tasks 1–3 (one session); B = Task 4 (parallel with A: <why disjoint>).
+Lanes: <related PRs in order, independent work, and parent behavior/proof that releases each child>.
+Checkpoints (if any): <existing proof> on <first usable build>, required for <decision>.
 Frontier tasks: <list or none>.
 
 ## Models
@@ -261,9 +266,10 @@ Attack, in order:
 7. Underspecified invariants: a state readable before it is final; an
    identity or token class inferred rather than marked; behaviour with the
    flag off; shared capacity reachable without an account.
-8. Delivery: a task that leaves an invalid state; lanes called disjoint that
-   share files or a contract; a PR that cannot pass CI and does not say so; a
-   verification that neither a local run nor CI can execute.
+8. Delivery: a stack prefix that breaks existing callers or CI, a dependent PR
+   whose handoff lacks usable behavior or proof, or independent lanes that
+   share an unresolved decision. Check that long proofs can run at their named
+   builds, keep their required gates, and appear only once in the schedule.
 9. Non-goals that hide work the goals need.
 10. Simpler or standard designs: a standard protocol the plan defers or
     reinvents, and requirements whose relaxation would remove a state, a

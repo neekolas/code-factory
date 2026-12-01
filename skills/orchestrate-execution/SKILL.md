@@ -21,7 +21,14 @@ attempts can move standard work to the approved frontier model.
 - Implementers enter their worktree, with `EnterWorktree` where the host has it, and edit with the host's edit tools so edit hooks apply. They never write repository files through the shell. An orchestrator pinned to one worktree cannot edit another; send small follow-up fixes to that lane's implementer.
 - Claude Code runs Claude models, and Codex runs Codex models, as native subagents. Run an approved model from the other provider through [calling-codex](../calling-codex/SKILL.md) from Claude Code or [calling-claude](../calling-claude/SKILL.md) from Codex. A `calling-codex` or `calling-claude` lane gets feedback only between turns; stop and resume it to change direction.
 - Use fast local checks and targeted tests that prove the changed behavior. Leave slow checks to CI unless repository rules require them locally. When CI has an API-contract compatibility check and the change touches the contract, the final checks run it locally (for example, `pnpm check:contract-compat`).
-- The orchestrator owns all pushes and runs [babysit-pr](../babysit-pr/SKILL.md) after each push. For stacks, address all feedback from a round before pushing again.
+- The orchestrator owns all pushes and runs [babysit-pr](../babysit-pr/SKILL.md) after each push. Collect feedback across the stack while acting on each PR's readiness as it arrives.
+
+## Stacked PRs
+
+- Start the child's implementer in its own worktree when the parent commits the behavior the child consumes, its agreed fast proof passes, and the child can access that SHA. Record the child's parent SHA in `log.md`. On a shared clone, start during parent review. A remote worker starts at the first accessible handoff. Keep new child branches outside the stack tool's submission set until they clear first-push review.
+- When a parent changes, send each direct child owner its recorded base, the latest SHA and the behavior or interface changes. Coalesce updates at the next safe point. Pause affected work if the change reopens a decision it depends on. Before child review or push, its owner rebases, resolves conflicts, adapts callers, runs affected fast proofs and records the new base. Keep an active review checkout pinned until the pass ends. If reconciliation changes the reviewed behavior, review the affected change using the review skill's base rules.
+- When the run authorizes merging, land the current bottom PR as soon as it targets the integration branch and meets its own requirements. Refresh its head, base, approvals, required checks, reviews, feedback and merge-specific proofs before acting. Use the repository's protected merge path with an expected-head guard where supported. If a queue is required, enqueue when its admission checks pass. Monitor queue-only checks while other work continues. A removal needs a fresh readiness decision.
+- On confirmed landing, fetch the integration tip and inspect the child's base and diff. If the provider already reconciled them, adopt that state. Otherwise retarget the direct child to the integration branch and have its owner replay only its own commits using the recorded old parent SHA as the boundary, including after a squash merge. Verify the child-only diff, update descendants bottom-up and refresh checks and approvals before landing the next bottom PR. Coordinate multi-branch rewrites with affected owners and reviewers.
 
 ## Review
 
@@ -32,7 +39,7 @@ Run [adversarial-review](../adversarial-review/SKILL.md) passes. Give each pass 
 - Run one pass on each PR before its first push. MINOR findings do not hold the push; they go to the first babysit-pr round.
 - Do not re-review fix rounds before the first push unless a fix is a new design. Then run one pass on that fix, with the commit before it as the prior commit.
 - Push once the first pass's CRITICAL and MAJOR findings are closed, and every new-design fix has had a pass with none.
-- When several lanes land in the same round, review them in one pass, with an area for each lane.
+- When several lanes contribute to the same PR in one round, review them in one pass, with an area for each lane. Review each stacked PR against its own parent.
 - After the push, run one more pass for each major or architectural change, with the last reviewed commit as the prior commit.
 - A BLOCKED pass has not run: fix the cause and run it again before the push.
 
@@ -46,11 +53,17 @@ Send review findings, CI failures, and PR feedback to the implementer that owns 
 - Each fix report names the cases its fix does not cover.
 - Escalate unresolved requirements and decisions.
 
+## Verification checkpoints
+
+Start each planned long proof as soon as its build is available. Reuse an existing CI job or dispatch a verifier against a pinned preview, artifact or isolated simulator build. Log the proof, decision it gates, tested SHA/build, owner and run handle at launch. On resume, collect that run. Continue implementation, review and eligible merges while it runs.
+
+Record the outcome and evidence against the tested build. Only the decision named in the plan waits. Before using a result, check whether intervening changes affected the exercised path and honor any exact-head requirement. Rerun the affected flow on the corrected or current build when needed. Send failures to the owning implementer, using a follow-up PR for a defect in landed code.
+
 ## End-to-end checks with real agents
 
 When the change alters what an agent reads or does, such as prompts, guides, or sign-in flows, check it with real agents before calling it done. Automated tests usually script the agent; only a real model following the prompts shows that an agent can finish the flow.
 
-- Run the checks after the push, on the deployed preview, batched in one run. The chore model from model-choice drives and checks the runs. Record each flow's outcome with evidence for the PR description.
+- Run the checks after the push, on the deployed preview. Batch flows that share a checkpoint and build. The chore model from model-choice drives and checks the runs while other work proceeds. Record each flow's outcome with evidence for the PR description.
 - Wait for the deploy only, with a bounded wait. Do not poll CI. Before running, check that the deployed build header names the pushed commit.
 - After any prompt fix, rerun the flow that failed.
 

@@ -22,6 +22,12 @@ Per branch: `name`, `head`, `isMerged`, `needsRebase`, `pr.{number,url,state}`. 
 
 ## The fix cycle (per branch with issues, bottom → top)
 
+Keep a new child on an ordinary local branch outside the registered stack
+until its first-push review clears. A bulk submit includes active registered
+branches, and rebase or sync can rewrite their owning worktrees. Coordinate
+with affected owners before a rewrite, including reviewers reading a clean
+checkout. Work in the checkout that already owns the branch.
+
 ```bash
 gh stack checkout <branch>    # local branch name — safe, no network prompt
 # ...fix, verify locally...
@@ -30,7 +36,7 @@ git commit -m "<fix description>"     # plain git — new commit, no amend
 gh stack rebase --upstack     # replay everything above onto the new tip
 ```
 
-After all branches are fixed, push the whole stack **once**:
+When every included tip is cleared, the push owner submits the stack once:
 
 ```bash
 gh stack submit --auto        # pushes all branches, syncs PRs
@@ -40,5 +46,7 @@ gh stack submit --auto        # pushes all branches, syncs PRs
 
 - Rebase conflicts exit with **code 3**: parse stderr for conflicted paths, resolve markers, `git add <files>`, then `gh stack rebase --continue`. `gh stack rebase --abort` restores every branch if unresolvable — abort and report rather than leaving a half-rebased stack.
 - After `rebase --upstack`, re-check all higher PRs from scratch — the rebase can introduce new failures upstack.
+- For an existing lower PR whose registered descendants have uncleared local commits, push just its cleared ref to its existing remote branch. Use an explicit expected-old-SHA lease for an authorized history rewrite. Recheck the PR base and head. Resume bulk submission when all included tips clear.
+- After a bottom PR lands, inspect the provider's new bases first. Use `sync` only when its rewrite and push can both run safely. Otherwise reconcile the direct child at its owner's safe point using the recorded old parent SHA, then work up the stack.
 - If the base branch moved (merged PRs below), `gh stack sync` handles fetch + cascade rebase + push in one command — but it aborts (successfully, with `ℹ Sync aborted`) on local/remote stack divergence in non-interactive mode; treat that as an escalation, not a retry loop.
 - Exit codes worth branching on: 3 = rebase conflict (resolve + continue), 6 = branch in multiple stacks (checkout a non-shared branch first), 8 = lock held (wait and retry once), 9 = stacks not enabled on the repo (fall back to standalone handling per PR).
