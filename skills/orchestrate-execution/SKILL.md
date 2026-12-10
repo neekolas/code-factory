@@ -34,13 +34,14 @@ attempts can move standard work to the approved frontier model.
 
 Include the PR's primary worktree path in each review brief.
 
-Run [adversarial-review](../adversarial-review/SKILL.md) passes. Give each pass a directory under `reviews/`. A pass is small: at most five finders, a test-audit finder among them on every code PR, one verifier, and no fix agent but the owning implementer, which has the context. Tell the user before a run will use more agents. Finders get the plan requirements, the spec or ADR, and the diff, plus an optional "don't report" list; never implementer reports or fix accounts.
+Run [adversarial-review](../adversarial-review/SKILL.md) with a directory under `reviews/` per pass. Give finders the plan requirements, spec or ADR, and diff. The owning implementer handles fixes.
 
 - Run one pass on each PR before its first push. MINOR findings do not hold the push; they go to the first babysit-pr round.
-- Do not re-review fix rounds before the first push unless a fix is a new design. Then run one pass on that fix, with the commit before it as the prior commit.
+- Before or after push, close a minor, well-scoped, non-architectural fix with focused checks. Skip the review pass entirely, regardless of the original finding's severity.
+- Before the first push, review a fix again only if it introduces a new design.
 - Push once the first pass's CRITICAL and MAJOR findings are closed, and every new-design fix has had a pass with none.
-- When several lanes contribute to the same PR in one round, review them in one pass, with an area for each lane. Review each stacked PR against its own parent.
-- After the push, run one more pass for each major or architectural change, with the last reviewed commit as the prior commit.
+- Review contributions to the same PR together. Review each stacked PR against its own parent.
+- After the push, review each major or architectural repair. For any fix review, pass the last reviewed SHA and use one finder by default, even after a multi-finder first pass. Require the full panel again only if the fix significantly changes the architecture.
 - A BLOCKED pass has not run: fix the cause and run it again before the push.
 
 ## Triage

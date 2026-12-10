@@ -59,14 +59,6 @@ elif gh stack view --json >/dev/null 2>&1                      → GH-STACK
 else                                                           → STANDALONE
 ```
 
-| Verb | Graphite | gh-stack | Standalone |
-| --- | --- | --- | --- |
-| List bottom to top | `gt ls` | `gh stack view --json` | Current branch |
-| Switch branch | `gt checkout <br>` | `gh stack checkout <br>` | `git checkout <br>` |
-| Commit fix | `gt modify --commit -m "..."` | `git add <files> && git commit` | `git add <files> && git commit` |
-| Restack (affected worktrees idle) | `gt restack` | `gh stack rebase --upstack` | Owner rebases onto the new base |
-| Push (all included tips cleared) | `gt submit --stack` | `gh stack submit --auto` | Push the cleared ref |
-
 In an orchestrated stack, register a new child with the stack tool only after
 its first-push review clears. Before a bulk submit, verify every included
 tip is cleared for push. Before a bulk rewrite, verify each affected worktree
@@ -131,11 +123,10 @@ cleared branches if other tips are still under repair or review.
    decision for the PR author and leave it open. Do not silently implement an
    architectural suggestion. Keep the verdict for each item ID so the next
    round does not repeat a reply.
-4. **Fix in order.** The owning implementer makes the repair. Close routine
-   fixes with useful executable evidence and affected required checks. There
-   is no default reviewer triage or fix-check turn. In an
-   `orchestrate-execution` run, only a major or architectural repair gets an
-   adversarial review pass.
+4. **Fix in order.** The owning implementer makes the repair. Skip re-review
+   for minor, well-scoped, non-architectural fixes. Close them with focused
+   executable evidence and affected required checks. For a major or architectural
+   repair in an orchestrated run, use the [fix-review policy](../orchestrate-execution/SKILL.md#review).
    Resolve the lowest merge conflict first, once per round: in a draft stack,
    collect the round's events, then carry one merge of the base up the stack.
    A conflict only in generated files, budget numbers or index rows waits for
@@ -181,9 +172,7 @@ not keep making equivalent pushes.
 
 ## Per-PR readiness and round exit
 
-For an `orchestrate-execution` run, each major or architectural change after
-the first push also needs its adversarial review pass, with the findings
-fixed or refuted.
+For an orchestrated run, close or refute findings from any required fix review.
 
 Report each PR as soon as it has no merge conflict, its required pre-merge
 checks pass on its current head, its feedback is addressed, and it has its

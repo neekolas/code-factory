@@ -18,8 +18,7 @@ only when the user explicitly invokes it.
   `CLAUDE.md`). If the repository has specs, read its spec format and the specs
   that own the area. In libxmtp that is `docs/specs/SPEC-spec-format.md` and
   the spec that `docs/specs/README.md` names.
-- Use a subagent for broad reads when agent tools are available. Otherwise
-  make bounded reads in this session. Keep conclusions and source references.
+- Keep source references. Delegate independent reads when that saves time or context.
 - Ask the user one question at a time, and only when the answer changes the
   plan and the code cannot answer it.
 - When a choice has real trade-offs, give two or three approaches with your
@@ -226,13 +225,9 @@ review has the highest return of any review.
 - **Output:** the reviewer's final message to you. Deliver the review in the
   session that requested it. If the transport needs a file
   (`codex exec -o`), read it and delete it.
-- **Claude Code:** an `Agent` call with `subagent_type: "general-purpose"`
-  that sets `model` and `effort` to the reviewer tier from `model-choice`
-  (Opus, `xhigh`). Record the actual effort. For a Codex reviewer, start a
-  `read` session with `calling-codex`; a plan review runs no build.
-- **Codex:** native agent tools when available, with clean context
-  (`fork_turns: "none"`, and both `model` and `reasoning_effort`). Without
-  agent tools, finish the plan and name the review gap.
+- Run the selected reviewer with the host's native agent tool or the matching
+  cross-provider skill in read mode. Record the actual model and effort.
+  For native Codex agents set `fork_turns: "none"`, `model`, and `reasoning_effort`.
 
 Prompt:
 
@@ -245,35 +240,14 @@ and the specs the plan cites. Do not edit anything. Do not start subagents.
 Test quality: <absolute path to audit-tests/SKILL.md>.
 Your final message is the review; do not write it anywhere else.
 
-Attack, in order:
-1. Requirements that are untestable, ambiguous, or use a stand-in word
-   (earliest, latest, bounded, sufficient, promptly) instead of a field, value,
-   or comparison. Requirements with no proof, or a proof that cannot fail.
-   Apply audit-tests to planned test proofs. Flag vacuous tests as findings;
-   accept repeatable one-off verification when a permanent test adds no
-   useful protection and repository rules allow it.
-2. Coverage both ways: a goal with no requirement, a requirement with no task,
-   a task with no requirement.
-3. Spec fit: a spec change that does not meet the spec bar (spec bloat); a
-   lasting API or behaviour promise left only in the plan; a restated spec
-   requirement; a conflict with an approved spec; spec text that is not given
-   exactly in Spec changes.
-4. Changed behaviour with no requirement that keeps the old behaviour.
-5. Feasibility: read the code in the impact area. Name any design the code
-   cannot support as written.
-6. Missing cases: concurrency, dependency failure, retries, restart and
-   recovery, limits, security, migration and rollback, older clients.
-7. Underspecified invariants: a state readable before it is final; an
-   identity or token class inferred rather than marked; behaviour with the
-   flag off; shared capacity reachable without an account.
-8. Delivery: a stack prefix that breaks existing callers or CI, a dependent PR
-   whose handoff lacks usable behavior or proof, or independent lanes that
-   share an unresolved decision. Check that long proofs can run at their named
-   builds, keep their required gates, and appear only once in the schedule.
-9. Non-goals that hide work the goals need.
-10. Simpler or standard designs: a standard protocol the plan defers or
-    reinvents, and requirements whose relaxation would remove a state, a
-    limit, a flag or a table. Name each cut and what it costs the goals.
+Report defects that could lead to an incorrect implementation or an unprovable result.
+Trace goals through requirements, tasks, and proofs. Apply audit-tests to proposed tests.
+Check feasibility against the code, compatibility with callers, and exact changes to spec promises.
+For the affected design, check state finality, token boundaries, flags-off behavior, and shared capacity.
+Follow relevant failure, concurrency, migration, and recovery paths.
+For a stack, check that each prefix can land, dependent work has a usable handoff,
+and each long proof runs on a suitable build before the decision it gates.
+Flag missing work hidden by a non-goal. Name simpler designs and what adopting them costs.
 
 Try to refute each finding before you report it. Report only real defects.
 No style comments. Prefer one strong finding over several weak ones.

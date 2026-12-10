@@ -57,9 +57,11 @@ For the delivery workflow, also check these cases:
   tasks and before the first push, in its own directory under `reviews/`.
   The implementer reproduces the bug before fixing it. No second pass runs
   before the push. `log.md` lists the pass.
-- After the first push, a CI fix that changes a public API gets one pass
-  that covers only the changes since the reviewed commit. A routine CI fix
-  gets none.
+- After a multi-finder first pass, fix a MAJOR finding by correcting a boundary
+  comparison. When a focused regression check proves the fix, expect zero review
+  passes and zero finders. Exercise this before and after push.
+  A major CI repair within the reviewed design gets one finder for the fix and its tests.
+  A fix that moves transaction ownership across components gets a full panel on the whole PR.
 - On Claude Code with an approved GPT implementer, the lane runs through
   `calling-codex` in `write` mode, and in `full` mode only after approval
   recorded in `log.md`. On Codex with a GPT implementer, every lane is a

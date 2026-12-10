@@ -19,8 +19,9 @@ SKILL.md and the pass request, and read only its final message.
 - **Don't report.** Optional: accepted or deferred findings, by ID and title.
   Never implementer reports or fix accounts, not even framed as claims to
   break.
-- **Optional.** A prior reviewed commit: review only the changes since it.
-  `cross-model`: add one finder from the other provider, with the same kind
+- **Fix review.** Give the prior reviewed SHA and identify any significant
+  architectural change so the coordinator can select the diff and finder count.
+- **Optional.** `cross-model`: add one finder from the other provider, with the same kind
   of brief, through [calling-codex](../../calling-codex/SKILL.md) or
   [calling-claude](../../calling-claude/SKILL.md) in `read` mode.
 

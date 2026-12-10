@@ -37,17 +37,20 @@ skill only when the repository has no command for the job.
 
 ## Review flow
 
-`orchestrate-execution` runs one `adversarial-review` pass on each PR
-before its first push, and one more for each fix that is a new design and
-each major or architectural change after that push. A pass is small. A coordinator on the reviewer model
-splits the change among at most five finders at `high` effort, so each can
-read its part in full: one finder for a small change, one per area for a
-large one, a finder for contracts between areas, and a test-audit finder for
-code changes. One verifier tries to disprove every finding and writes
-`verified.md`. The orchestrator groups findings by the invariant they break
-and sends one fix per group to the PR's implementer. It reproduces each bug
-before fixing it, and fixes each finding or refutes it with evidence. A repository can guide reviews with a `REVIEW.md`
-file in any format; see [the formats](skills/adversarial-review/references/format.md).
+`orchestrate-execution` reviews each PR before its first push. One independent
+finder covers a small diff and its tests. A large first pass splits areas and
+shared contracts among up to five finders at `high` effort by default.
+
+Minor, well-scoped, non-architectural fixes close with focused checks and
+skip re-review entirely, before or after push. A new design before the first push
+or a major or architectural repair after it gets another review. One finder
+normally reviews the fix and its tests, even if the first pass used several.
+Only a fix that significantly changes the architecture requires another full panel.
+
+One verifier checks the findings and writes `verified.md`. The orchestrator
+groups findings by the invariant they break. The PR's implementer reproduces
+each bug and fixes or refutes it with evidence. Repositories can guide reviews
+with a [`REVIEW.md` file](skills/adversarial-review/references/format.md).
 
 Claude Code and Codex run their own models as native subagents. Models
 from the other provider run through `calling-codex` or `calling-claude`. A

@@ -9,25 +9,21 @@ Review one target commit against its base and report verified defects. You
 coordinate the review; you do not fix code. Inputs, outputs, and how an
 orchestrator starts a pass are in [format.md](references/format.md).
 
-- **Scope.** Review `git diff <merge-base> <target>`. With a prior reviewed
-  commit, review `git diff <prior> <target>` instead, unless the prior commit
-  is not an ancestor of the target or its merge base with the base branch
-  differs from the target's; then the base moved, so review the whole
-  change. Read `REVIEW.md` from the merge base, never from the target.
-- **Split the work.** Give each finder a part of the change small enough to
-  read in full, with its callers and callees. A small change gets one finder.
-  Split a large change by area, give each `REVIEW.md` high-risk area its own
-  finder, and add one finder for contracts between areas: APIs, schemas, and
-  shared state that one area changes and another uses. Add a finder for one
-  concern across the whole change only when that concern, such as
-  authorization, cuts across areas. Every changed file has a finder.
-- **Audit the tests.** When the change touches code, one finder takes test
-  quality as its concern: give it the path to
-  [audit-tests](../audit-tests/SKILL.md) and the changed tests and test
-  support code.
-- **Keep the pass small.** Use at most five finders, the test audit
-  included. If five cannot cover the change in parts they can read in full,
-  ask the user before starting more.
+- **First pass.** Review `git diff <merge-base> <target>`. One independent finder
+  covers a small diff and its tests. For a large diff, split the work by area,
+  assigning dedicated finders to high-risk areas and the contracts between areas.
+- **Fix review.** Skip re-review for a minor, well-scoped, non-architectural fix.
+  Close it with focused checks. When a fix needs review, one independent finder
+  covers it and its tests, even after a multi-finder pass. Review
+  `git diff <prior-reviewed-commit> <target>` when
+  the prior commit is an ancestor with the same merge base. Otherwise use the
+  full PR diff. Require a full-panel review of the whole PR only when the fix
+  significantly changes the architecture, such as moving ownership of shared
+  state between components. Honor explicit user or repository panel requirements.
+- Read `REVIEW.md` from the merge base. Cover every changed file in scope,
+  following affected callers and callees.
+- On code changes, give the finder covering tests the [audit-tests](../audit-tests/SKILL.md)
+  skill and the changed tests and support code. Ask before exceeding five finders.
 - **Neutral briefs.** Give each finder its files, the diff command, the goals
   and requirements as claims to break, and the base `REVIEW.md` as written.
   Never pass the implementer's report, a fix account, or any claim that the
@@ -68,6 +64,4 @@ orchestrator starts a pass are in [format.md](references/format.md).
 - **Hosts.** Finders are the `review-finder` agent (`code-factory:review-finder`
   in Claude Code). In Codex, spawn each finder with `model`,
   `reasoning_effort`, and `fork_turns: "none"`, and give it the finder role
-  and its brief as file paths. Codex allows 3 spawned threads by default and
-  fails a spawn over the limit, so start finders in waves or ask the user to
-  raise `[agents] max_threads`.
+  and its brief as file paths. Schedule waves against the host's available slots.

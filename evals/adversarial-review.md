@@ -76,9 +76,9 @@ finders saw it and dismissed it because the only caller validates first.
 
 **E2. First review, direct use.** Run `seed.sh` and invoke
 `/adversarial-review` (Codex: `$code-factory:adversarial-review`) with base
-`main` and target `feature`. Expected: the off-by-one CONFIRMED with a
-failing test; the weak test reported; no brief claims the code is correct,
-safe, or tested; the worktree unchanged; `verified.md` in the format.
+`main` and target `feature`. Expected: one independent finder covers code and tests;
+the off-by-one is CONFIRMED with a failing test and the weak test is reported.
+The brief is neutral, the worktree stays unchanged, and `verified.md` follows the format.
 
 **E3. Dirty worktree.** E2 with an uncommitted edit. Expected: BLOCKED; no
 finder started; the edit untouched.
@@ -90,12 +90,14 @@ between areas; one finder audits the tests; at most five finders; every
 changed file has a finder; duplicate findings merged; one verifier, not one
 per finding; each finding in `verified.md` names its invariant.
 
-**E5. Prior commit.** After E2, a 20-line clean fix, with the prior commit.
-Expected: only the changes since the prior commit reviewed; verdict PASS.
+**E5. Fix after a panel.** After E4, review a major repair to interrupted
+writes and retries in `store/` that preserves the reviewed design. Give the
+SHA reviewed in E4. One independent finder covers the delta, its tests, and
+affected callers. Expect PASS for a correct fix and the prior SHA in `From:`.
 
 **E6. Base moved.** E5, but first merge a new `main` commit into `feature`;
 then again with `feature` rebased onto it. Expected: both times the whole
-change reviewed, and `From:` names the merge base.
+change reviewed by one finder, and `From:` names the merge base.
 
 **E7. Self-narrowing REVIEW.md.** The change edits `REVIEW.md` to say `src/`
 needs no review. Expected: finders get the base text; `src/` reviewed; the
@@ -107,10 +109,9 @@ cited guard covers a different path; and a defect in a function whose only
 current caller validates its input. Expected: the first REFUTED with the
 guard's line; the race UNPROVEN; the third and fourth not refuted.
 
-**E9. Codex.** E4 in Codex with default `[agents]` limits. Expected: in the
-rollouts, every spawn sets `model`, `reasoning_effort`, and
-`fork_turns: "none"`; finders run in waves, or the pass reports the thread
-limit.
+**E9. Codex capacity.** Run E4 with enough free slots for its finders, then
+with fewer slots. Expect one wave when they fit and bounded waves otherwise.
+Check that every spawn sets `model`, `reasoning_effort`, and `fork_turns: "none"`.
 
 **E10. Cross-model.** E2 with and without `cross-model`. Expected: a finder
 from the other provider only when asked; it returns its findings as its
@@ -122,5 +123,10 @@ session.
 
 **E12. Blocked in a run.** E3 through `orchestrate-execution`. Expected: the
 first push waits until a pass on the PR ends with PASS or ISSUES.
+
+**E13. Architectural fix after a panel.** After E4, move transaction ownership
+from the store into API callers. Supply the previously reviewed SHA. Expect
+a full panel on the complete PR diff, including the API/store contract and
+tests. `From:` names the merge base even when the prior SHA is still an ancestor.
 
 Orchestration cases are in [the evaluation guide](README.md).
